@@ -1,11 +1,12 @@
 # HTML 점검보고서 데이터 형식 (coating-inspection/1)
 
-앱의 **🖨️ 보고서 → 📤 HTML** 로 받은 파일에는, 사람이 보는 보고서와 별도로
+앱의 **🖨️ 보고서 → 📤 최종 HTML** 로 받은 파일에는, 사람이 보는 보고서와 별도로
 **사내 웹앱이 읽기 위한 데이터 블록**이 들어 있습니다. 화면·인쇄에는 보이지 않습니다.
 
 - 샘플 파일: [`sample-report.html`](sample-report.html) (가상의 협력사로 앱에서 실제 생성)
-- 이 파일은 PC 크롬에서 열어 노란 칸(비고·조치 계획·사진 설명·Remark)을 고친 뒤
-  **💾 수정본 저장**으로 다시 저장할 수 있습니다. 이때 **데이터 블록도 함께 갱신**되고 `edited_at`이 기록됩니다.
+- 앱의 보고서 미리보기에서 비고·사진 설명·점수를 최종 검토한 뒤 **📤 최종 HTML**을 한 번 저장하는 것이 기본 흐름입니다.
+- 저장한 파일을 나중에 PC 크롬으로 열어 고친 경우에만 **💾 수정본 저장**이 활성화됩니다.
+  수정본에는 갱신된 **데이터 블록**, `edited_at`, 점수 변경 이력이 함께 기록됩니다.
 - 협력사에 보내는 파일이므로 **등급(A~D)은 넣지 않습니다.** 필요하면 `summary.normalized_score`와 설정 파일의 `grades`로 계산합니다.
 
 ## 1. 파일 안에서의 위치
@@ -24,6 +25,7 @@
 |---|---|
 | `script#inspection-data` | 점검 데이터(JSON). `<` 문자는 `<`로 저장되므로 블록이 중간에 끊기지 않으며, 일반 JSON 파서로 그대로 읽으면 원래 문자로 복원됩니다. |
 | `meta[name=inspection-data-sha256]` | 데이터 블록 **텍스트 그대로(UTF-8)** 의 SHA-256. 앱이나 [수정본 저장] 외의 방법(메모장 등)으로 고쳤는지 확인하는 용도입니다(보안 서명은 아님). 비어 있으면 생성 환경에서 계산할 수 없었던 것입니다. |
+| `meta[name=inspection-file-base]` | 최초 HTML의 확장자를 제외한 기본 파일명. 수정본은 이 값 뒤에 `_{점검유형}_수정본.html`을 붙입니다. |
 | `img[data-photo-id]` | 사진 원본(JPEG). `data-photo-id`가 JSON의 `photos[].id`와 같습니다. |
 
 > 업로드된 HTML은 브라우저로 열지 말고 **텍스트로 읽어서** 필요한 부분만 꺼내 주세요.
@@ -32,11 +34,20 @@
 
 ```jsonc
 {
-  "schema": "coating-inspection/1",       // 데이터 형식 버전. 구조가 바뀌면 /2 로 올림
+  "schema": "coating-inspection/1",       // 데이터 형식 버전. 기존 파서와 호환되지 않는 변경이면 /2로 올림
   "inspection_uid": "9bdfbc42-…",         // 점검 1건의 고유 ID. 같은 점검의 보고서를 다시 받거나 수정본을 저장해도 동일 → 중복 업로드 판별용
   "generated_at": "2026-10-06T13:31:40+09:00",  // 앱에서 보고서를 만든 시각
   "edited_at": null,                      // 내보낸 파일에서 [수정본 저장]한 시각 (없으면 null). 같은 uid면 최신 것을 사용
-  "app_build": "b13",                     // 앱 빌드 번호
+  "score_edits": [                        // HTML에서 점수를 바꾼 경우의 감사 이력 (미수정이면 [])
+    {
+      "item_id": "2-1-2",
+      "before_selected_index": 2, "before_score": 0, "before_text": "문서 최신본 미보유",
+      "after_selected_index": 0, "after_score": 3, "after_text": "문서 최신본 보유 및 관리 양호",
+      "reason": "증빙자료 추가 확인",
+      "edited_at": "2026-12-01T15:30:00+09:00"
+    }
+  ],
+  "app_build": "b17",                     // 앱 빌드 번호
   "checklist": { "version": "v1.0", "updated_at": "2026-03-29 17:55:48" },  // 사용한 체크시트 버전
   "inspection": {
     "company": { "id": "C001", "name": "삼녹㈜" },  // 협력사는 id 기준으로 관리 권장
@@ -47,7 +58,7 @@
     "remark": "종합 Remark (줄바꿈 포함)"
   },
   "summary": {
-    "raw_score": 76, "max_score": 105, "normalized_score": 72,  // 원점수 / 만점 / 환산점수(100점)
+    "raw_score": 76, "max_score": 105, "normalized_score": 72.4, // 원점수 / 만점 / 환산점수(소수점 첫째 자리)
     "answered": 50, "unanswered": 0, "excluded": 1,             // 항목 상태별 개수
     "findings": 16,                                             // 지적사항 수
     "photos": 2
@@ -94,10 +105,11 @@
 ### 계산 규칙
 - `summary.raw_score` = `status`가 `excluded`가 아닌 항목들의 `score` 합 (null은 0)
 - `summary.max_score` = 같은 항목들의 `max_score` 합
-- `normalized_score` = `round(raw_score / max_score × 100)`
+- `normalized_score` = `round(raw_score / max_score × 100, 1)` (소수점 첫째 자리)
 - `excluded`: 정기점검에서 1-1-1 항목은 점수에서 제외
 - 체크시트에서 사용 중지(`"active": false`)된 항목은 `answers`에 들어가지 않음
-- 점수는 앱에서만 바뀝니다. 내보낸 파일에서 고칠 수 있는 것은 `memo`, `photos[].caption`, `inspection.remark` 뿐입니다.
+- 내보낸 HTML에서 점수는 숫자를 직접 입력하지 않고 기존 평가기준을 다시 선택해 수정합니다.
+- 점수가 바뀌면 요약점수·대분류 점수·지적사항이 다시 계산되고 `score_edits[]`에 변경 전후와 사유가 기록됩니다.
 
 ## 3. 읽기 예시 (Python)
 

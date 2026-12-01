@@ -70,6 +70,8 @@ body{font-family:"Noto Sans KR",sans-serif;background:var(--bg);color:var(--text
 .btn:disabled{opacity:.4;pointer-events:none;}
 .btn-navy{background:var(--navy);color:#fff;}
 .btn-gray{background:var(--bg);color:var(--navy);border:1.5px solid var(--border);}
+.btn-danger{background:var(--ng);color:#fff;}
+.btn-danger-soft{background:#fff5f4;color:#b83228;border:1.5px solid #efb4af;}
 .btn-accent{background:var(--accent);color:var(--navy);font-weight:700;}
 .btn-ok{background:var(--ok);color:#fff;}
 .btn-report{background:#4a5568;color:#fff;}
@@ -94,7 +96,11 @@ body{font-family:"Noto Sans KR",sans-serif;background:var(--bg);color:var(--text
 .done-nm{font-weight:600;}
 .done-how{font-size:11.5px;color:#1e6b34;background:#d6ecdb;border-radius:9px;padding:1px 8px;white-space:nowrap;}
 .bak-list{display:flex;flex-direction:column;gap:8px;max-height:46vh;overflow-y:auto;}
-.bak-row{width:100%;text-align:left;background:var(--bg);border:1.5px solid var(--border);border-radius:10px;padding:11px 13px;cursor:pointer;}
+.bak-row{width:100%;display:flex;align-items:stretch;gap:7px;background:var(--bg);border:1.5px solid var(--border);border-radius:10px;padding:6px;}
+.bak-open{flex:1;min-width:0;text-align:left;background:transparent;border:none;border-radius:7px;padding:5px 7px;cursor:pointer;font-family:inherit;}
+.bak-open:active{background:#e9eef3;}
+.bak-del{flex-shrink:0;align-self:center;background:#fff5f4;color:#b83228;border:1px solid #efb4af;border-radius:7px;padding:8px 10px;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;}
+.bak-empty{padding:20px 10px;text-align:center;color:var(--text2);font-size:13px;}
 .bak-nm{font-size:14px;font-weight:700;color:var(--navy);}
 .bak-sub{font-size:12px;color:var(--text2);line-height:1.55;}
 .btm-col{flex-direction:column;gap:7px;}
@@ -303,7 +309,9 @@ body{font-family:"Noto Sans KR",sans-serif;background:var(--bg);color:var(--text
 .rp-btn{padding:9px 12px;border:none;border-radius:8px;font-size:12.5px;font-weight:700;font-family:inherit;cursor:pointer;flex-shrink:0;}
 .rp-btn-print{background:var(--accent2);color:var(--navy);}
 .rp-btn-html{background:#1e6b34;color:#fff;}
+.rp-btn-score{background:#e7eef6;color:var(--navy);}
 .rp-btn-close{background:#f0f4f8;color:var(--text);}
+.rp-score-help{display:none;background:#fff1c7;border-bottom:1px solid #e8c86e;color:#5a3d00;font-size:11.5px;padding:8px 12px;line-height:1.55;flex-shrink:0;}
 #report-view{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;background:#fff;color:#1a2a3a;font-size:11.5px;line-height:1.45;user-select:text;padding-bottom:40px;}
 
 #report-view .rp-cover{background:#0f2744;color:#fff;padding:16px 14px;}
@@ -367,6 +375,8 @@ body{font-family:"Noto Sans KR",sans-serif;background:var(--bg);color:var(--text
 #report-view .rp-opts{list-style:none;margin:0;padding:0;}
 #report-view .rp-opts li{display:flex;gap:4px;align-items:baseline;color:#7b8fa4;line-height:1.45;}
 #report-view .rp-opts li.on{color:#1a2a3a;font-weight:700;}
+body.score-edit-mode #report-view .rp-score-opt{cursor:pointer;border-radius:4px;padding:2px 3px;margin:0 -3px;}
+body.score-edit-mode #report-view .rp-score-opt:hover{background:#fff1c7;color:#5a3d00;}
 #report-view .rp-mark{font-size:8.5px;flex:0 0 auto;color:#b6c3d0;}
 #report-view .rp-opts li.on .rp-mark{color:#0f2744;}
 #report-view .rp-osc{flex:0 0 auto;font-family:"JetBrains Mono",monospace;font-size:8.5px;color:#9aa8b4;}
@@ -577,14 +587,15 @@ body{font-family:"Noto Sans KR",sans-serif;background:var(--bg);color:var(--text
   </div>
 </div>
 
-<!-- 모달: 보관함에서 되살리기 -->
+<!-- 모달: 보관함 관리 -->
 <div id="modal-bak" class="overlay hidden" onclick="if(event.target===this)closeModal('modal-bak')">
   <div class="sheet">
     <div class="sheet-handle"></div>
     <div class="sheet-title">↩ 저장된 이전 작업</div>
-    <div class="sheet-desc">되살릴 점검을 골라 주세요. 최근 5건까지 보관됩니다.</div>
+    <div class="sheet-desc">이어서 작업할 점검을 고르거나 필요 없는 기록을 삭제할 수 있습니다. 최근 5건까지 보관됩니다.</div>
     <div id="bak-body" class="bak-list"></div>
     <div class="sheet-btns" style="margin-top:12px;">
+      <button id="btn-clear-bak" class="btn btn-danger-soft" onclick="clearBakAll()">보관함 전체 비우기</button>
       <button class="btn btn-gray" onclick="closeModal('modal-bak')">닫기</button>
     </div>
   </div>
@@ -601,6 +612,7 @@ body{font-family:"Noto Sans KR",sans-serif;background:var(--bg);color:var(--text
       <button class="btn btn-navy" onclick="draftContinue()">▶ 이어서 점검하기</button>
       <button class="btn btn-gray" onclick="draftInfo()">기본정보부터 확인</button>
       <button class="btn btn-gray" onclick="draftLater()">나중에 (그대로 두기)</button>
+      <button class="btn btn-danger-soft" onclick="draftDelete()">이 작업 삭제하고 새로 시작</button>
     </div>
   </div>
 </div>
@@ -623,7 +635,7 @@ body{font-family:"Noto Sans KR",sans-serif;background:var(--bg);color:var(--text
 /* ════════════════════════════════════════════════════════
    설정
 ════════════════════════════════════════════════════════ */
-const APP_BUILD = 'b13';   // 파일이 갱신됐는지 기기에서 눈으로 확인하는 용도
+const APP_BUILD = 'b17';   // 파일이 갱신됐는지 기기에서 눈으로 확인하는 용도
 const GH_URL  = 'https://sweetmusic.github.io/coating-inspection/app_config.json';
 const CFG_KEY = 'app_config';
 const DRAFT_KEY = 'inspection_draft';
@@ -644,6 +656,7 @@ let S = {
   photos: [],  // [{dataUrl, name, caption, linkId, addedAt}]
   replyDue: '', // 조치 회신 기한. 비어 있으면 '점검일 + reply_days' 로 자동 계산한다.
   remark: '',   // 종합 Remark
+  scoreEdits: [], // 보고서 검토 중 바꾼 평가기준의 변경 이력
   uid: ''       // 점검 고유ID (보고서 데이터 블록용, 같은 점검이면 다시 받아도 동일)
 };
 
@@ -875,6 +888,7 @@ function startCheck(){
   S.ans      = {};
   S.photos   = [];  // 사진 초기화
   S.remark   = '';  // remark 초기화
+  S.scoreEdits = [];
   buildTabs();
   renderMaj(0);
   showScreen('sc-check');
@@ -890,7 +904,7 @@ function goBack(){
     doSave();   // 마지막 상태까지 반영한 뒤 보관
   }
   stashDraft();
-  S = {company:null, date:'', type:'정기', inspector:'', majIdx:0, ans:{}, photos:[], replyDue:'', remark:'', uid:''};
+  S = {company:null, date:'', type:'정기', inspector:'', majIdx:0, ans:{}, photos:[], replyDue:'', remark:'', scoreEdits:[], uid:''};
   showScreen('sc-info');
   refreshRestoreBtn();
 }
@@ -1037,8 +1051,9 @@ function maxScore(){
   return validSubs().reduce((a, s) => a + subMax(s), 0) || CFG.max_score || 109;
 }
 function normScore(){
-  const mx = maxScore(); return mx > 0 ? Math.round(curScore() / mx * 100) : 0;
+  const mx = maxScore(); return mx > 0 ? Math.round(curScore() / mx * 1000) / 10 : 0;
 }
+function fmtNorm(v){ return Number(v || 0).toFixed(1); }
 function grade(pct){
   return (CFG?.grades || []).find(g => pct >= g.min && pct <= g.max) || null;
 }
@@ -1051,7 +1066,7 @@ function refreshProgress(){
   document.getElementById('prog-pct').textContent  = pct + '%';
   document.getElementById('prog-fill').style.width = pct + '%';
   const cur = curScore(), mx = maxScore(), norm = normScore();
-  document.getElementById('chip-score').textContent = cur + '/' + mx + '점 (환산 ' + norm + '점)';
+  document.getElementById('chip-score').textContent = cur + '/' + mx + '점 (환산 ' + fmtNorm(norm) + '점)';
   // 등급은 연말 종합평가로 결정되므로 점검 중에는 표시하지 않고 지적 건수를 보여준다
   const gc = document.getElementById('chip-grade');
   gc.textContent = done > 0 ? '지적 ' + countNg() + '건' : '입력 중';
@@ -1213,7 +1228,7 @@ function buildResult(){
   const hero = document.createElement('div'); hero.className = 'result-hero';
   hero.innerHTML =
     '<div class="r-co">' + S.company.name + ' · ' + S.type + '</div>'
-    + '<div class="r-score">' + norm + '</div>'
+    + '<div class="r-score">' + fmtNorm(norm) + '</div>'
     + '<div class="r-raw">/ 100점 (원점수 ' + cur + '/' + mx + '점)</div>'
     + '<div class="r-badge ' + (ngCnt > 0 ? 'g-C' : 'g-A') + '">'
     + (ngCnt > 0 ? '지적사항 ' + ngCnt + '건' : '지적사항 없음') + '</div>'
@@ -1327,7 +1342,7 @@ function updateMailDesc(){
   const el = document.getElementById('mail-desc'); if(!el) return;
   el.innerHTML =
     '<strong>' + escHtml(S.company.name) + '</strong> · ' + S.date + ' · ' + S.type + '<br>'
-    + '원점수: <strong>' + cur + '/' + mx + '점</strong> → 환산 <strong>' + norm + '점</strong> · 지적 <strong>' + countNg() + '건</strong>'
+    + '원점수: <strong>' + cur + '/' + mx + '점</strong> → 환산 <strong>' + fmtNorm(norm) + '점</strong> · 지적 <strong>' + countNg() + '건</strong>'
     + (miss > 0 ? '<br>⚠ 미입력 ' + miss + '항목 있음' : '')
     + (S.photos.length > 0 ? '<br>📷 사진 ' + S.photos.length + '장 첨부됨' : '');
 }
@@ -1346,7 +1361,7 @@ function doExcel(){
   r1.push(['점검유형',
     S.type === '정기' ? '☑ 정기 기본품질점검 □ 상/하반기 종합평가' : '□ 정기 기본품질점검 ☑ 상/하반기 종합평가',
     '점검일자', S.date, '점검자', '', insp]);
-  r1.push(['협력사', coNm, '원점수', cur + '/' + mx + '점', '환산점수(100점)', '', norm + '점']);
+  r1.push(['협력사', coNm, '원점수', cur + '/' + mx + '점', '환산점수(100점)', '', fmtNorm(norm) + '점']);
   r1.push(['평가등급', gr ? gr.grade + '등급 (' + gr.label + ')' : '-', '','','','','']);
   r1.push([]);
   r1.push(['대분류','중분류(점검항목)','세부번호','평가항목','배점','선택','비고']);
@@ -1375,7 +1390,7 @@ function doExcel(){
   /* ── 시트2: 지적사항요약 ──────────────────────────── */
   const r2 = [
     ['지적사항 요약','','','','',''],
-    [coNm + ' · ' + S.date + ' · ' + S.type + ' · 점검자: ' + insp + ' · 환산 ' + norm + '점 / ' + (gr ? gr.grade + '등급(' + gr.label + ')' : '-'),'','','','',''],
+    [coNm + ' · ' + S.date + ' · ' + S.type + ' · 점검자: ' + insp + ' · 환산 ' + fmtNorm(norm) + '점 / ' + (gr ? gr.grade + '등급(' + gr.label + ')' : '-'),'','','','',''],
     [],
     ['세부번호','대분류','선택된 평가항목','취득점수','만점','비고']
   ];
@@ -1531,7 +1546,7 @@ function buildReportModel(){
       });
       if(rows.length) items.push({name: it.name, rows});
     });
-    return {name: maj.id + '. ' + maj.name, items, got: mg, max: mm};
+    return {id: maj.id, name: maj.id + '. ' + maj.name, items, got: mg, max: mm};
   }).filter(g => g.items.length > 0);
 
   // 지적항목 → 연결된 사진 번호 (지적사항 표에서 "사진 3" 처럼 참조)
@@ -1580,25 +1595,25 @@ function buildReportView(){
 
   <div class="rp-summary">
     <div class="rp-sum-score">
-      <div class="rp-sum-num">${norm}</div>
-      <div class="rp-sum-cap">환산점수 / 100점<br><span>원점수 ${cur}/${mx}점</span></div>
+      <div class="rp-sum-num" data-role="norm-score">${fmtNorm(norm)}</div>
+      <div class="rp-sum-cap">환산점수 / 100점<br><span data-role="raw-score">원점수 ${cur}/${mx}점</span></div>
     </div>
     <div class="rp-sum-facts">
       <div class="rp-fact">
         <span class="rp-fact-k">지적사항</span>
-        <b class="${ngList.length ? 'rp-ng' : 'rp-ok'}">${ngList.length}건</b>
+        <b data-role="findings" class="${ngList.length ? 'rp-ng' : 'rp-ok'}">${ngList.length}건</b>
       </div>
       <div class="rp-fact">
         <span class="rp-fact-k">조치 회신 기한</span>
         <b>${replyStr}</b>
       </div>
-      ${missCount ? `<div class="rp-fact"><span class="rp-fact-k">미입력</span><b class="rp-ng">${missCount}건</b></div>` : ''}
+      <div class="rp-fact" data-role="missing-fact" style="${missCount ? '' : 'display:none;'}"><span class="rp-fact-k">미입력</span><b class="rp-ng" data-role="unanswered">${missCount}건</b></div>
     </div>
   </div>
   <p class="rp-disclaimer">본 점수는 금회 점검 결과이며, 협력사 연간 등급은 연간 점검 이력과 품질 문제 등을 종합하여 연말에 별도 결정됩니다.</p>
 
-  <h2>조치 요구 사항 <span class="rp-count">${ngList.length}건</span></h2>
-  ${ngList.length > 0 ? `
+  <h2>조치 요구 사항 <span class="rp-count" data-role="findings-title">${ngList.length}건</span></h2>
+  <div data-role="findings-wrap">${ngList.length > 0 ? `
   <table class="rp-ng-table">
     <thead><tr>
       <th style="width:54px;">번호</th>
@@ -1621,7 +1636,7 @@ function buildReportView(){
     </tbody>
   </table>
   <p class="rp-note">위 항목에 대한 조치 결과를 <b>${replyStr}</b>까지 회신해 주시기 바랍니다.</p>
-  ` : '<p class="rp-note rp-ok-box">지적사항 없음 — 조치 요구 사항이 없습니다.</p>'}
+  ` : '<p class="rp-note rp-ok-box">지적사항 없음 — 조치 요구 사항이 없습니다.</p>'}</div>
 
   ${(S.remark || '').trim() ? `
   <h2>종합 Remark</h2>
@@ -1632,12 +1647,12 @@ function buildReportView(){
     <thead><tr><th>대분류</th><th style="width:78px;">점수</th><th style="width:120px;">취득율</th></tr></thead>
     <tbody>
       ${majScores.map(m => `
-        <tr>
+        <tr data-major-summary="${esc(m.id)}">
           <td>${esc(m.name)}</td>
-          <td class="rp-num">${m.score}/${m.max}</td>
+          <td class="rp-num" data-role="major-summary-score">${m.score}/${m.max}</td>
           <td>
-            <span class="rp-bar-wrap"><span class="rp-bar-fill" style="width:${m.pct}%;background:${m.pct>=90?'#2ecc71':m.pct>=70?'#f39c12':'#e74c3c'}"></span></span>
-            <span class="rp-pct ${m.pct>=90?'rp-ok':m.pct>=70?'':'rp-ng'}">${m.pct}%</span>
+            <span class="rp-bar-wrap"><span class="rp-bar-fill" data-role="major-bar" style="width:${m.pct}%;background:${m.pct>=90?'#2ecc71':m.pct>=70?'#f39c12':'#e74c3c'}"></span></span>
+            <span class="rp-pct ${m.pct>=90?'rp-ok':m.pct>=70?'':'rp-ng'}" data-role="major-pct">${m.pct}%</span>
           </td>
         </tr>`).join('')}
     </tbody>
@@ -1659,21 +1674,21 @@ function buildReportView(){
     </tr></thead>
     <tbody>
       ${sheetGroups.map(g => `
-        <tr class="rp-cs-maj">
+        <tr class="rp-cs-maj" data-major-id="${esc(g.id)}">
           <td colspan="2">${esc(g.name)}</td>
           <td class="rp-num">${g.max}</td>
-          <td class="rp-num">${g.got}</td>
+          <td class="rp-num" data-role="major-got">${g.got}</td>
           <td></td>
         </tr>
         ${g.items.map(it => `
           <tr class="rp-cs-item"><td colspan="5">${esc(it.name)}</td></tr>
           ${it.rows.map(r => `
-            <tr class="${r.cls}">
+            <tr class="${r.cls}" data-answer-id="${esc(r.id)}">
               <td><span class="rp-tag">${esc(r.id)}</span></td>
               <td>
                 <ul class="rp-opts">
-                  ${r.options.map(o => `
-                    <li class="${o.on ? 'on' : ''}">
+                  ${r.options.map((o, oi) => `
+                    <li class="rp-score-opt ${o.on ? 'on' : ''}" data-option-index="${oi}">
                       <span class="rp-mark">${o.on ? '&#9679;' : '&#9675;'}</span>
                       <span>${esc(o.text)}</span>
                       <span class="rp-osc">${o.score}점</span>
@@ -1681,7 +1696,7 @@ function buildReportView(){
                 </ul>
               </td>
               <td class="rp-num">${r.maxSc}</td>
-              <td class="rp-num">${r.score === null ? '&ndash;' : r.score}</td>
+              <td class="rp-num" data-role="answer-score">${r.score === null ? '&ndash;' : r.score}</td>
               <td class="rp-dim rp-edit" contenteditable="true" data-sub="${esc(r.id)}" data-ph="코멘트 입력">${esc(r.memo)}</td>
             </tr>`).join('')}`).join('')}`).join('')}
     </tbody>
@@ -1703,6 +1718,14 @@ function buildReportView(){
     "버튼을 눌러도 아무 일도 없는" 증상의 원인이었다. iframe(srcdoc) 역시
     iOS Safari의 높이·스크롤 버그와 사진 첨부 시 수 MB 문자열 문제가 있어
     사용하지 않는다. 일반 DOM 렌더링은 어떤 브라우저에서도 동일하게 동작한다.) */
+let _appReportScoreMode = false;
+function syncAppReportScoreMode(){
+  document.body.classList.toggle('score-edit-mode', _appReportScoreMode);
+  const btn = document.getElementById('rp-score');
+  if(btn) btn.textContent = _appReportScoreMode ? '✓ 수정 끝내기' : '✏️ 점수 수정';
+  const help = document.getElementById('rp-score-help');
+  if(help) help.style.display = _appReportScoreMode ? 'block' : 'none';
+}
 function showReportOverlay(html, title){
   let ov = document.getElementById('report-overlay');
   if(!ov){
@@ -1711,15 +1734,18 @@ function showReportOverlay(html, title){
     ov.innerHTML =
       '<div class="rp-bar">'
       + '<span class="rp-bar-title" id="rp-title"></span>'
-      + '<button class="rp-btn rp-btn-html" id="rp-html">📤 HTML</button>'
+      + '<button class="rp-btn rp-btn-score" id="rp-score">✏️ 점수 수정</button>'
+      + '<button class="rp-btn rp-btn-html" id="rp-html">📤 최종 HTML</button>'
       + '<button class="rp-btn rp-btn-print" id="rp-print">🖨️ 인쇄/PDF</button>'
       + '<button class="rp-btn rp-btn-close" id="rp-close">✕ 닫기</button>'
       + '</div>'
+      + '<div class="rp-score-help" id="rp-score-help">바꿀 항목의 평가기준을 누르세요. 총점과 지적사항이 즉시 다시 계산되며 수정 사유가 기록됩니다.</div>'
       + '<div id="report-view"></div>';
     document.body.appendChild(ov);
-    document.getElementById('rp-close').onclick = () => { ov.classList.add('hidden'); };
-    document.getElementById('rp-print').onclick = () => { window.print(); };
-    document.getElementById('rp-html').onclick = () => { exportReportHtml(); };  // 내부에서 오류 처리
+    document.getElementById('rp-close').onclick = () => { _appReportScoreMode = false; syncAppReportScoreMode(); ov.classList.add('hidden'); };
+    document.getElementById('rp-print').onclick = () => { _appReportScoreMode = false; syncAppReportScoreMode(); window.print(); };
+    document.getElementById('rp-html').onclick = () => { _appReportScoreMode = false; syncAppReportScoreMode(); exportReportHtml(); };
+    document.getElementById('rp-score').onclick = () => { _appReportScoreMode = !_appReportScoreMode; syncAppReportScoreMode(); };
 
     // 보고서 화면에서 고친 코멘트·사진설명을 앱 데이터에도 반영한다.
     // (반영하지 않으면 타이핑한 내용이 화면을 닫는 순간 사라진다)
@@ -1745,11 +1771,37 @@ function showReportOverlay(html, title){
       }else return;
       doSave();
     });
+    view.addEventListener('click', e => {
+      if(!_appReportScoreMode) return;
+      const opt = e.target.closest?.('.rp-score-opt'); if(!opt) return;
+      const row = opt.closest('tr[data-answer-id]'); if(!row) return;
+      const id = row.dataset.answerId;
+      const entry = scoredEntries().find(x => x.sub.id === id); if(!entry) return;
+      const sub = entry.sub, oi = parseInt(opt.dataset.optionIndex, 10);
+      const old = S.ans[id] || {optionIdx:-1, score:null, memo:''};
+      if(old.optionIdx === oi) return;
+      const reason = window.prompt('점수 수정 사유를 입력해 주세요.\n[' + id + '] ' + entry.item.name, '평가기준 재확인');
+      if(reason === null) return;
+      const beforeIdx = old.optionIdx, beforeScore = beforeIdx >= 0 ? old.score : null;
+      const beforeText = beforeIdx >= 0 ? sub.options[beforeIdx]?.text || null : null;
+      ensureAns(id);
+      S.ans[id].optionIdx = oi;
+      S.ans[id].score = sub.options[oi].score;
+      S.scoreEdits = S.scoreEdits || [];
+      S.scoreEdits.push({
+        item_id:id, before_selected_index:beforeIdx >= 0 ? beforeIdx : null, before_score:beforeScore, before_text:beforeText,
+        after_selected_index:oi, after_score:sub.options[oi].score, after_text:sub.options[oi].text,
+        reason:(reason.trim() || '평가기준 재확인'), edited_at:localIso()
+      });
+      refreshProgress(); refreshTabs(); doSave(); buildReportView();
+      showInfoInd('점수를 수정하고 전체 결과를 다시 계산했습니다');
+    });
   }
   document.getElementById('rp-title').textContent = title || '점검보고서';
   const view = document.getElementById('report-view');
   view.innerHTML = html;
   view.scrollTop = 0;
+  syncAppReportScoreMode();
   ov.classList.remove('hidden');
 }
 
@@ -1760,8 +1812,8 @@ function showReportOverlay(html, title){
    그렇다고 원본 HTML 을 메모장으로 고치라고 하면 태그를 알아야 하고,
    사진이 base64 로 들어가 파일이 수 MB 라 실질적으로 불가능하다.
    그래서 "열면 그 자리에서 고쳐지는" HTML 을 내보낸다.
-   PC 크롬에서 열어 노란 칸을 클릭해 타이핑하고 [수정본 저장] 을 누르면
-   고친 내용이 반영된 HTML 이 새로 저장된다. 인쇄/PDF 도 그 화면에서 한다.
+   기본 흐름은 앱 보고서에서 최종 검토한 뒤 HTML 을 한 번 저장하는 것이다.
+   저장한 파일을 나중에 다시 고친 경우에만 [수정본 저장] 이 활성화된다.
 ════════════════════════════════════════════════════════ */
 /* 페이지 스타일시트에서 보고서에 필요한 규칙만 골라 복사한다.
    (내보낸 파일이 앱 없이 혼자서도 똑같이 보여야 한다) */
@@ -1847,6 +1899,7 @@ async function buildReportData(){
     inspection_uid: S.uid || (S.uid = newUid()),
     generated_at: localIso(),
     edited_at: null,                 // 내보낸 파일에서 [수정본 저장] 시 기록
+    score_edits: S.scoreEdits || [], // 앱 또는 내보낸 HTML에서 고친 점수의 변경 전후와 사유
     app_build: APP_BUILD,
     checklist: {version: CFG.meta?.version || null, updated_at: CFG.meta?.updated_at || null},
     inspection: {
@@ -1871,7 +1924,153 @@ async function buildReportData(){
    toString()으로 파일에 그대로 들어가므로 이 함수 밖의 것을 쓰면 안 된다. */
 function reportFileScript(){
   var view = document.getElementById('report-view');
-  document.getElementById('xprint').onclick = function(){ window.print(); };
+  var scoreMode = false;
+  var scoreBtn = document.getElementById('xscore');
+  var saveBtn = document.getElementById('xsave'), dirty = false;
+  function setDirty(on){
+    dirty = !!on;
+    saveBtn.disabled = !dirty;
+    saveBtn.textContent = dirty ? '💾 수정본 저장' : '변경 없음';
+  }
+  function resetEditBases(){
+    var fields = view.querySelectorAll('.rp-edit');
+    for(var i = 0; i < fields.length; i++) fields[i].setAttribute('data-edit-base', fields[i].hasAttribute('data-remark') ? fields[i].innerText : fields[i].textContent);
+  }
+  document.getElementById('xprint').onclick = function(){
+    scoreMode = false; document.body.classList.remove('score-edit-mode');
+    scoreBtn.textContent = '✏️ 점수 수정';
+    var help = document.getElementById('xscore-help'); if(help) help.style.display = 'none';
+    window.print();
+  };
+  scoreBtn.onclick = function(){
+    scoreMode = !scoreMode;
+    document.body.classList.toggle('score-edit-mode', scoreMode);
+    scoreBtn.textContent = scoreMode ? '✓ 점수 수정 끝내기' : '✏️ 점수 수정';
+    var help = document.getElementById('xscore-help');
+    if(help) help.style.display = scoreMode ? 'block' : 'none';
+  };
+
+  function h(v){
+    return String(v == null ? '' : v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+  }
+  function round1(v){ return Math.round(v * 10) / 10; }
+  function readData(){ return JSON.parse(document.getElementById('inspection-data').textContent); }
+  function writeData(data){ document.getElementById('inspection-data').textContent = JSON.stringify(data, null, 2).replace(/</g, '\\u003c'); }
+  function syncLiveText(data){
+    var i, k, subs = view.querySelectorAll('.rp-edit[data-sub]');
+    for(i = 0; i < subs.length; i++) for(k = 0; k < data.answers.length; k++){
+      if(data.answers[k].id === subs[i].getAttribute('data-sub')) data.answers[k].memo = subs[i].textContent.trim();
+    }
+    var ph = view.querySelectorAll('.rp-edit[data-photo]');
+    for(i = 0; i < ph.length; i++){
+      var pi = parseInt(ph[i].getAttribute('data-photo'), 10);
+      if(data.photos[pi]) data.photos[pi].caption = ph[i].textContent.trim();
+    }
+    var rm = view.querySelector('.rp-edit[data-remark]');
+    if(rm) data.inspection.remark = rm.innerText.trim();
+  }
+  function recalc(data){
+    var active = data.answers.filter(function(a){ return a.status !== 'excluded'; });
+    var raw = active.reduce(function(n,a){ return n + (Number(a.score) || 0); }, 0);
+    var max = active.reduce(function(n,a){ return n + (Number(a.max_score) || 0); }, 0);
+    data.summary.raw_score = raw;
+    data.summary.max_score = max;
+    data.summary.normalized_score = max > 0 ? round1(raw / max * 100) : 0;
+    data.summary.answered = data.answers.filter(function(a){ return a.status === 'answered'; }).length;
+    data.summary.unanswered = data.answers.filter(function(a){ return a.status === 'unanswered'; }).length;
+    data.summary.excluded = data.answers.filter(function(a){ return a.status === 'excluded'; }).length;
+    data.summary.findings = data.answers.filter(function(a){ return a.finding; }).length;
+    data.majors.forEach(function(m){
+      var rows = active.filter(function(a){ return a.major_id === m.id; });
+      m.score = rows.reduce(function(n,a){ return n + (Number(a.score) || 0); }, 0);
+      m.max_score = rows.reduce(function(n,a){ return n + (Number(a.max_score) || 0); }, 0);
+      m.pct = m.max_score > 0 ? Math.round(m.score / m.max_score * 100) : 0;
+    });
+  }
+  function findByAttr(selector, attr, value){
+    var rows = view.querySelectorAll(selector);
+    for(var i = 0; i < rows.length; i++) if(rows[i].getAttribute(attr) === String(value)) return rows[i];
+    return null;
+  }
+  function renderFindings(data){
+    var list = data.answers.filter(function(a){ return a.finding; }).sort(function(a,b){
+      return (b.max_score - b.score) - (a.max_score - a.score);
+    });
+    var title = view.querySelector('[data-role="findings-title"]');
+    if(title) title.textContent = list.length + '건';
+    var wrap = view.querySelector('[data-role="findings-wrap"]'); if(!wrap) return;
+    if(!list.length){ wrap.innerHTML = '<p class="rp-note rp-ok-box">지적사항 없음 — 조치 요구 사항이 없습니다.</p>'; return; }
+    var refs = {};
+    (data.photos || []).forEach(function(p){ if(p.linked_to) (refs[p.linked_to] = refs[p.linked_to] || []).push(p.no); });
+    var rows = list.map(function(a){
+      return '<tr><td><span class="rp-tag">' + h(a.id) + '</span></td>'
+        + '<td>' + h(a.selected_text) + '<span class="rp-item-name">' + h(a.item_name) + '</span></td>'
+        + '<td class="rp-dim">' + h(a.major_id + '. ' + a.major_name) + '</td>'
+        + '<td class="rp-ng rp-num">−' + h(a.max_score - a.score) + '</td>'
+        + '<td class="rp-dim rp-num">' + h((refs[a.id] || []).join(', ')) + '</td>'
+        + '<td class="rp-dim rp-edit" contenteditable="true" data-sub="' + h(a.id) + '" data-ph="조치 계획 입력">' + h(a.memo || '') + '</td></tr>';
+    }).join('');
+    wrap.innerHTML = '<table class="rp-ng-table"><thead><tr><th style="width:54px;">번호</th><th>지적 내용</th>'
+      + '<th style="width:92px;">대분류</th><th style="width:46px;">감점</th><th style="width:52px;">사진</th>'
+      + '<th style="width:20%;">점검자 코멘트 · 조치 계획</th></tr></thead><tbody>' + rows + '</tbody></table>'
+      + '<p class="rp-note">위 항목에 대한 조치 결과를 <b>' + h(data.inspection.reply_due || '-') + '</b>까지 회신해 주시기 바랍니다.</p>';
+  }
+  function renderScores(data){
+    var norm = view.querySelector('[data-role="norm-score"]'); if(norm) norm.textContent = Number(data.summary.normalized_score || 0).toFixed(1);
+    var raw = view.querySelector('[data-role="raw-score"]'); if(raw) raw.textContent = '원점수 ' + data.summary.raw_score + '/' + data.summary.max_score + '점';
+    var findings = view.querySelector('[data-role="findings"]');
+    if(findings){ findings.textContent = data.summary.findings + '건'; findings.className = data.summary.findings ? 'rp-ng' : 'rp-ok'; }
+    var miss = view.querySelector('[data-role="missing-fact"]'); if(miss) miss.style.display = data.summary.unanswered ? '' : 'none';
+    var unanswered = view.querySelector('[data-role="unanswered"]'); if(unanswered) unanswered.textContent = data.summary.unanswered + '건';
+    data.answers.forEach(function(a){
+      var row = findByAttr('tr[data-answer-id]', 'data-answer-id', a.id); if(!row) return;
+      row.classList.remove('rp-cs-ng','rp-cs-miss');
+      if(a.status === 'unanswered') row.classList.add('rp-cs-miss'); else if(a.finding) row.classList.add('rp-cs-ng');
+      var opts = row.querySelectorAll('.rp-score-opt');
+      for(var i = 0; i < opts.length; i++){
+        var on = a.status === 'answered' && parseInt(opts[i].getAttribute('data-option-index'),10) === a.selected_index;
+        opts[i].classList.toggle('on', on);
+        var mark = opts[i].querySelector('.rp-mark'); if(mark) mark.textContent = on ? '●' : '○';
+      }
+      var got = row.querySelector('[data-role="answer-score"]'); if(got) got.textContent = a.score == null ? '–' : a.score;
+    });
+    data.majors.forEach(function(m){
+      var row = findByAttr('tr[data-major-summary]', 'data-major-summary', m.id);
+      if(row){
+        var score = row.querySelector('[data-role="major-summary-score"]'); if(score) score.textContent = m.score + '/' + m.max_score;
+        var bar = row.querySelector('[data-role="major-bar"]'); if(bar){ bar.style.width = m.pct + '%'; bar.style.background = m.pct >= 90 ? '#2ecc71' : m.pct >= 70 ? '#f39c12' : '#e74c3c'; }
+        var pct = row.querySelector('[data-role="major-pct"]'); if(pct){ pct.textContent = m.pct + '%'; pct.className = 'rp-pct ' + (m.pct >= 90 ? 'rp-ok' : m.pct >= 70 ? '' : 'rp-ng'); pct.setAttribute('data-role','major-pct'); }
+      }
+      var sheet = findByAttr('tr[data-major-id]', 'data-major-id', m.id);
+      if(sheet){ var got = sheet.querySelector('[data-role="major-got"]'); if(got) got.textContent = m.score; }
+    });
+    renderFindings(data);
+    var rev = document.getElementById('xrev'), edits = data.score_edits || [];
+    if(rev){ rev.textContent = edits.length ? '점수 변경 이력 ' + edits.length + '건' : ''; rev.style.display = edits.length ? 'inline' : 'none'; }
+  }
+
+  view.addEventListener('click', function(e){
+    if(!scoreMode) return;
+    var opt = e.target.closest && e.target.closest('.rp-score-opt'); if(!opt) return;
+    var row = opt.closest('tr[data-answer-id]'); if(!row) return;
+    var data = readData(), id = row.getAttribute('data-answer-id');
+    var answer = data.answers.find(function(a){ return a.id === id; }); if(!answer || answer.status === 'excluded') return;
+    var oi = parseInt(opt.getAttribute('data-option-index'), 10); if(oi === answer.selected_index) return;
+    var reason = window.prompt('점수 수정 사유를 입력해 주세요.\n[' + id + '] ' + answer.item_name, '평가기준 재확인');
+    if(reason === null) return;
+    syncLiveText(data);
+    var beforeIndex = answer.selected_index, beforeScore = answer.score, beforeText = answer.selected_text;
+    answer.status = 'answered'; answer.selected_index = oi;
+    answer.selected_text = answer.options[oi].text; answer.score = answer.options[oi].score;
+    answer.finding = answer.score < answer.max_score;
+    var at = isoNow(); data.edited_at = at; data.score_edits = data.score_edits || [];
+    data.score_edits.push({item_id:id, before_selected_index:beforeIndex, before_score:beforeScore, before_text:beforeText,
+      after_selected_index:oi, after_score:answer.score, after_text:answer.selected_text, reason:(reason.trim() || '평가기준 재확인'), edited_at:at});
+    recalc(data); writeData(data); renderScores(data);
+    setDirty(true);
+    var msg = document.getElementById('xmsg'); msg.textContent = '점수를 수정했습니다'; msg.style.display = 'inline';
+    setTimeout(function(){ msg.style.display = 'none'; msg.textContent = '저장했습니다'; }, 2500);
+  });
 
   // 같은 항목이 조치요구사항 표와 체크시트 양쪽에 있으므로 고친 쪽에 맞춘다
   view.addEventListener('focusout', function(e){
@@ -1879,6 +2078,10 @@ function reportFileScript(){
     if(!id) return;
     var twins = view.querySelectorAll('.rp-edit[data-sub="' + id + '"]');
     for(var i = 0; i < twins.length; i++) if(twins[i] !== el) twins[i].textContent = el.textContent;
+  });
+  view.addEventListener('input', function(e){
+    var el = e.target;
+    if(el.classList && el.classList.contains('rp-edit')) setDirty(true);
   });
 
   function isoNow(){
@@ -1908,6 +2111,7 @@ function reportFileScript(){
     var rm = view.querySelector('.rp-edit[data-remark]');
     if(rm) data.inspection.remark = rm.innerText.trim();
     data.edited_at = isoNow();
+    recalc(data);
     var txt = JSON.stringify(data, null, 2).replace(/</g, '\\u003c');
     el.textContent = txt;
     if(!(window.crypto && crypto.subtle && window.TextEncoder)){
@@ -1922,7 +2126,12 @@ function reportFileScript(){
   }
 
   document.getElementById('xsave').onclick = function(){
+    if(!dirty) return;
     var clone = document.documentElement.cloneNode(true);
+    clone.querySelector('body').classList.remove('score-edit-mode');
+    var scoreClone = clone.querySelector('#xscore'); if(scoreClone) scoreClone.textContent = '✏️ 점수 수정';
+    var scoreHelpClone = clone.querySelector('#xscore-help'); if(scoreHelpClone) scoreHelpClone.style.display = 'none';
+    var saveClone = clone.querySelector('#xsave'); if(saveClone){ saveClone.disabled = true; saveClone.textContent = '변경 없음'; }
     // 저장 직전 현재 화면의 편집 내용을 복제본에 반영
     var src = document.querySelectorAll('.rp-edit'), dst = clone.querySelectorAll('.rp-edit');
     for(var i = 0; i < src.length; i++){
@@ -1933,13 +2142,20 @@ function reportFileScript(){
       var blob = new Blob([html], {type: 'text/html;charset=utf-8'});
       var a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = document.title.replace(/[\/:*?"<>|]/g, '_') + '.html';
+      var baseMeta = document.querySelector('meta[name="inspection-file-base"]');
+      var baseName = baseMeta ? baseMeta.getAttribute('content') : document.title;
+      var savedData = readData();
+      var typeName = savedData.inspection && savedData.inspection.type ? savedData.inspection.type : '';
+      a.download = (baseName + (typeName ? '_' + typeName : '') + '_수정본').replace(/[\/:*?"<>|]/g, '_') + '.html';
       document.body.appendChild(a); a.click();
       setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1500);
       var m = document.getElementById('xmsg');
       m.style.display = 'inline'; setTimeout(function(){ m.style.display = 'none'; }, 2500);
+      resetEditBases(); setDirty(false);
     })['catch'](function(err){ alert('저장 중 오류가 발생했습니다.\n' + err); });
   };
+  try{ var initial = readData(); recalc(initial); writeData(initial); renderScores(initial); }catch(e){}
+  resetEditBases(); setDirty(false);
 }
 
 async function exportReportHtml(){
@@ -1947,6 +2163,7 @@ async function exportReportHtml(){
   if(!view || !view.innerHTML.trim()){ alert('먼저 보고서를 열어 주세요.'); return; }
   try{
     const title = '점검보고서_' + S.company.name + '_' + S.date + '_' + S.type;
+    const fileBase = (S.company.name + '_' + S.date.slice(0, 7) + '_점검보고서').replace(/[\/:*?"<>|]/g, '_');
     const css   = collectReportCss();
 
     // 데이터 블록: <script> 안에서 끊기지 않도록 '<'를 <로 변환.
@@ -1961,6 +2178,7 @@ async function exportReportHtml(){
 + '<meta name="viewport" content="width=device-width, initial-scale=1">'
 + '<meta name="generator" content="coating-inspection">'
 + '<meta name="inspection-data-sha256" content="' + dataHash + '">'
++ '<meta name="inspection-file-base" content="' + esc(fileBase) + '">'
 + '<title>' + esc(title) + '</title>'
 + '<script type="application/json" id="inspection-data">' + dataText + '<\/script>'
 + '<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">'
@@ -1972,21 +2190,27 @@ async function exportReportHtml(){
 + '#xbar .xt{flex:1;min-width:0;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}\n'
 + '#xbar button{padding:8px 13px;border:none;border-radius:8px;font-size:12.5px;font-weight:700;'
 + 'font-family:inherit;cursor:pointer;}\n'
-+ '#xsave{background:#1e6b34;color:#fff;} #xprint{background:#f5c842;color:#0f2744;}\n'
++ '#xbar button:disabled{opacity:.45;cursor:default;}\n'
++ '#xsave{background:#1e6b34;color:#fff;} #xscore{background:#e7eef6;color:#0f2744;} #xprint{background:#f5c842;color:#0f2744;}\n'
 + '#xmsg{display:none;color:#f5c842;font-size:11.5px;font-weight:700;}\n'
++ '#xrev{display:none;color:#ffd978;font-size:11px;font-weight:700;white-space:nowrap;}\n'
 + '#xhelp{background:#fffdf5;border-bottom:1px solid #e8dcb8;color:#7a5200;'
 + 'font-size:11.5px;padding:9px 14px;line-height:1.6;}\n'
++ '#xscore-help{display:none;background:#fff1c7;border-bottom:1px solid #e8c86e;color:#5a3d00;font-size:11.5px;padding:9px 14px;line-height:1.6;}\n'
 + '#xhelp b{color:#5a3d00;}\n'
 + css + '\n'
-+ '@media print{#xbar,#xhelp{display:none!important;} #report-view{max-width:none;}}\n'
++ '@media print{#xbar,#xhelp,#xscore-help{display:none!important;} #report-view{max-width:none;}}\n'
 + '</style></head><body>'
 + '<div id="xbar"><span class="xt">' + esc(title) + '</span>'
++ '<span id="xrev"></span>'
 + '<span id="xmsg">저장했습니다</span>'
-+ '<button id="xsave">💾 수정본 저장</button>'
++ '<button id="xsave" disabled>변경 없음</button>'
++ '<button id="xscore">✏️ 점수 수정</button>'
 + '<button id="xprint">🖨️ 인쇄/PDF</button></div>'
-+ '<div id="xhelp">노란색 칸(<b>비고 · 조치 계획 · 사진 설명 · Remark</b>)은 <b>클릭해서 바로 고칠 수 있습니다.</b> '
-+ '다 고친 뒤 <b>[💾 수정본 저장]</b>을 누르면 고친 내용이 담긴 HTML 파일이 새로 저장됩니다. '
++ '<div id="xhelp">이 파일은 이미 저장된 최종 보고서입니다. 나중에 고칠 내용이 있을 때만 노란색 칸 또는 <b>[✏️ 점수 수정]</b>을 사용하세요. '
++ '실제로 내용을 바꾸면 <b>[💾 수정본 저장]</b> 버튼이 자동으로 활성화됩니다. '
 + 'PDF가 필요하면 <b>[🖨️ 인쇄/PDF]</b>를 누르세요.</div>'
++ '<div id="xscore-help">점검항목의 평가기준을 클릭하면 점수가 다시 계산됩니다. 변경 시 수정 사유가 기록되며, 완료 후 <b>[✓ 점수 수정 끝내기]</b>를 눌러 주세요.</div>'
 + '<div id="report-view">' + view.innerHTML + '</div>'
 + '<script>' + inner + '<\/script></body></html>';
 
@@ -1994,7 +2218,7 @@ async function exportReportHtml(){
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     // 파일명: 협력사명_YYYY-MM_점검보고서.html
-    a.download = (S.company.name + '_' + S.date.slice(0, 7) + '_점검보고서').replace(/[\/:*?"<>|]/g, '_') + '.html';
+    a.download = fileBase + '.html';
     document.body.appendChild(a); a.click();
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
     markDone('HTML');
@@ -2025,7 +2249,7 @@ function doMail(){
     return ' ' + m.id + '. ' + m.name + ': ' + g + '/' + mx2 + '점';
   });
   // 메일은 협력사에게 직접 발송되므로 등급을 쓰지 않는다 (등급은 연말 종합평가에서 결정)
-  const subj = encodeURIComponent('[도장품질점검] ' + S.company.name + '_' + S.date.replace(/-/g, '.') + '_' + S.type + '_' + norm + '점' + (ngLines.length ? ' / 지적 ' + ngLines.length + '건' : ''));
+  const subj = encodeURIComponent('[도장품질점검] ' + S.company.name + '_' + S.date.replace(/-/g, '.') + '_' + S.type + '_' + fmtNorm(norm) + '점' + (ngLines.length ? ' / 지적 ' + ngLines.length + '건' : ''));
   const body = encodeURIComponent(
     '안녕하세요. 삼성중공업 도장QM ' + insp + '입니다.\n\n'
     + '금일 실시한 도장 품질점검 결과를 송부드립니다.\n\n'
@@ -2035,7 +2259,7 @@ function doMail(){
     + '■ 점검자 : ' + insp + '\n\n'
     + '━━ 종합 결과 ━━━━━━━━━━━━━━━━\n'
     + ' 원점수: ' + cur + ' / ' + mx + '점\n'
-    + ' 환산점수(100점 기준): ' + norm + '점\n'
+    + ' 환산점수(100점 기준): ' + fmtNorm(norm) + '점\n'
     + ' 지적사항: ' + ngLines.length + '건\n'
     + ' ※ 본 점수는 금회 점검 결과이며, 연간 등급은 연말 종합평가로 별도 결정됩니다.\n\n'
     + '━━ 대분류별 점수 ━━━━━━━━━━━━━\n'
@@ -2108,7 +2332,7 @@ function bakPut(d, photos){
     id, companyId: d.company.id, companyName: d.company.name,
     date: d.date, type: d.type, inspector: d.inspector,
     majIdx: d.majIdx || 0, ans: d.ans || {},
-    replyDue: d.replyDue || '', remark: d.remark || '', uid: d.uid || '',
+    replyDue: d.replyDue || '', remark: d.remark || '', scoreEdits: d.scoreEdits || [], uid: d.uid || '',
     savedAt: d.savedAt || new Date().toISOString(),
     ansCount: Object.keys(d.ans || {}).length, photoCount: (photos || []).length
   });
@@ -2190,7 +2414,7 @@ function finishAndNext(){
   stashDraft();
   _lastDoneCoId = S.company.id;
   const keepDate = S.date, keepInsp = S.inspector, keepType = S.type;
-  S = {company:null, date:'', type:keepType, inspector:'', majIdx:0, ans:{}, photos:[], replyDue:'', remark:'', uid:''};
+  S = {company:null, date:'', type:keepType, inspector:'', majIdx:0, ans:{}, photos:[], replyDue:'', remark:'', scoreEdits:[], uid:''};
   _photoQuotaWarned = false;
   // 협력사만 비우고 점검일·점검자는 그대로 둔다 (같은 날 이어서 도는 경우가 대부분)
   document.getElementById('sel-co').value = '';
@@ -2207,7 +2431,7 @@ function doSave(){
   try{
     const ok = slotWrite(DRAFT_KEY, {
       uid: S.uid, company: S.company, date: S.date, type: S.type, inspector: S.inspector,
-      replyDue: S.replyDue, remark: S.remark,
+      replyDue: S.replyDue, remark: S.remark, scoreEdits: S.scoreEdits || [],
       majIdx: S.majIdx, ans: S.ans, savedAt: new Date().toISOString(),
       photoCount: S.photos.length
     }, S.photos);
@@ -2245,6 +2469,7 @@ function applyDraft(d){
   S.inspector = d.inspector || ''; S.majIdx = d.majIdx || 0; S.ans = d.ans || {};
   S.replyDue  = d.replyDue || '';
   S.remark    = d.remark || '';
+  S.scoreEdits = d.scoreEdits || [];
   S.uid       = d.uid || newUid();
   S.photos    = d._photos || [];
   const sel = document.getElementById('sel-co');
@@ -2280,7 +2505,24 @@ function draftInfo(){
 }
 function draftLater(){ closeModal('modal-draft'); }   // 그대로 둔다 (다음에 켜도 또 뜬다)
 
-/* 보관함 버튼 (최근 BAK_MAX건 중에서 골라 되살린다) */
+/* 진행 중인 작업만 완전히 삭제한다. 설정·협력사·보관함은 건드리지 않는다. */
+function draftDelete(){
+  const d = window._draft || slotRead(DRAFT_KEY);
+  if(!d){ closeModal('modal-draft'); return; }
+  const done = Object.keys(d.ans || {}).length;
+  const photos = d._photos ? d._photos.length : (d.photoCount || 0);
+  if(!window.confirm('\u26a0 진행 중인 작업을 삭제합니다.\n\n'
+    + '\u25b6 ' + d.company.name + ' / ' + d.date + '\n'
+    + '입력 ' + done + '개 / 사진 ' + photos + '장\n\n'
+    + '삭제한 작업은 복구할 수 없습니다. 계속할까요?')) return;
+  slotDrop(DRAFT_KEY);
+  window._draft = null;
+  closeModal('modal-draft');
+  refreshRestoreBtn();
+  showInfoInd('진행 중인 작업을 삭제했습니다');
+}
+
+/* 보관함 버튼 (최근 BAK_MAX건 중에서 되살리거나 선택 삭제한다) */
 function refreshRestoreBtn(){
   const b = document.getElementById('btn-restore'); if(!b) return;
   const list = bakList();
@@ -2296,15 +2538,52 @@ function refreshRestoreBtn(){
 function restoreBak(){
   const list = bakList();
   if(!list.length){ alert('되살릴 작업이 없습니다.'); refreshRestoreBtn(); return; }
+  renderBakBody();
+  openModal('modal-bak');
+}
+function renderBakBody(){
+  const list = bakList();
   const body = document.getElementById('bak-body');
+  const clearBtn = document.getElementById('btn-clear-bak');
+  if(clearBtn) clearBtn.classList.toggle('hidden', list.length === 0);
+  if(!list.length){ body.innerHTML = '<div class="bak-empty">보관된 이전 작업이 없습니다.</div>'; return; }
   body.innerHTML = list.map(e =>
-      '<button class="bak-row" onclick="restorePick(\'' + e.id + '\')">'
+      '<div class="bak-row">'
+      + '<button class="bak-open" onclick="restorePick(\'' + e.id + '\')">'
       + '<div class="bak-nm">' + escHtml(e.companyName) + '</div>'
       + '<div class="bak-sub">' + escHtml(e.date) + ' \u00b7 ' + escHtml(e.type || '')
       + ' \u00b7 점검자 ' + escHtml(e.inspector || '-') + '</div>'
       + '<div class="bak-sub">입력 ' + e.ansCount + '개 \u00b7 사진 ' + e.photoCount + '장 \u00b7 '
-      + agoTxt(e.savedAt) + '</div></button>').join('');
-  openModal('modal-bak');
+      + agoTxt(e.savedAt) + '</div></button>'
+      + '<button class="bak-del" aria-label="' + escHtml(e.companyName) + ' 작업 삭제" onclick="deleteBak(\'' + e.id + '\')">삭제</button>'
+      + '</div>').join('');
+}
+function deleteBak(id){
+  const list = bakList();
+  const e = list.find(x => x.id === id); if(!e) return;
+  if(!window.confirm('\u26a0 저장된 이전 작업을 삭제합니다.\n\n'
+    + '\u25b6 ' + e.companyName + ' / ' + e.date + '\n'
+    + '입력 ' + e.ansCount + '개 / 사진 ' + e.photoCount + '장\n\n'
+    + '삭제한 작업은 복구할 수 없습니다. 계속할까요?')) return;
+  localStorage.removeItem(bakPhotoKey(id));
+  const next = list.filter(x => x.id !== id);
+  if(next.length) localStorage.setItem(BAK_KEY, JSON.stringify(next));
+  else localStorage.removeItem(BAK_KEY);
+  refreshRestoreBtn();
+  renderBakBody();
+  showInfoInd('이전 작업 1건을 삭제했습니다');
+}
+function clearBakAll(){
+  const list = bakList(); if(!list.length) return;
+  const photoCount = list.reduce((n, e) => n + (e.photoCount || 0), 0);
+  if(!window.confirm('\u26a0 보관함 전체를 비웁니다.\n\n'
+    + '이전 작업 ' + list.length + '건 / 사진 ' + photoCount + '장\n\n'
+    + '모두 삭제되며 복구할 수 없습니다. 계속할까요?')) return;
+  list.forEach(e => localStorage.removeItem(bakPhotoKey(e.id)));
+  localStorage.removeItem(BAK_KEY);
+  refreshRestoreBtn();
+  renderBakBody();
+  showInfoInd('보관함을 모두 비웠습니다');
 }
 function restorePick(id){
   const e = bakList().find(x => x.id === id);
@@ -2314,7 +2593,7 @@ function restorePick(id){
   closeModal('modal-bak');
   const co = (CFG.companies || []).find(c => c.id === e.companyId) || {id: e.companyId, name: e.companyName};
   applyDraft({ company: co, date: e.date, type: e.type, inspector: e.inspector,
-               majIdx: e.majIdx, ans: e.ans, replyDue: e.replyDue, remark: e.remark, uid: e.uid,
+               majIdx: e.majIdx, ans: e.ans, replyDue: e.replyDue, remark: e.remark, scoreEdits: e.scoreEdits, uid: e.uid,
                _photos: bakPhotos(e.id) });
   buildTabs(); renderMaj(S.majIdx); showScreen('sc-check'); refreshPhotoUI();
   doSave();
@@ -2333,7 +2612,9 @@ function initBackGuard(){
     const open = document.querySelector('.overlay:not(.hidden)');
     if(open){ open.classList.add('hidden'); return; }
     const rp = document.getElementById('report-overlay');
-    if(rp && !rp.classList.contains('hidden')){ rp.classList.add('hidden'); return; }
+    if(rp && !rp.classList.contains('hidden')){
+      _appReportScoreMode = false; syncAppReportScoreMode(); rp.classList.add('hidden'); return;
+    }
     // 2순위: 결과 화면 -> 점검 화면
     if(!document.getElementById('sc-result').classList.contains('hidden')){
       showScreen('sc-check'); return;
